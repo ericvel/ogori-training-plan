@@ -264,6 +264,9 @@ const displayRaw = (value: string) =>
                 <template v-if="paceEstimates.lapRunCount">
                   {{ paceEstimates.lapRunCount }} included sustained work intervals from lap CSVs.
                 </template>
+                <template v-if="paceEstimates.usesTempoLaps">
+                  Tempo pace uses work laps from your last three qualifying tempos.
+                </template>
                 Follow effort first. Slower is fine.
               </p>
               <p class="schedule-note">
@@ -327,10 +330,10 @@ const displayRaw = (value: string) =>
           <details class="guidance">
             <summary>How to use your plan<AppIcon name="down" :size="17" /></summary>
             <p v-if="paceEstimates" class="pace-explanation">
-              Easy ranges reflect recorded easy runs. Faster ranges draw on sustained runs and
-              labeled work intervals from imported laps. Use them as a starting point and follow the
-              workout’s effort cue. Estimates update when you change your activity history or saved
-              laps.
+              Easy pace uses up to six recent easy runs. Tempo laps guide repeats and half-marathon
+              effort until a 10 km benchmark is available. Three matching interval workouts take
+              priority for repeats. Use them as a starting point and follow the workout’s effort
+              cue. Estimates update when you change your activity history or saved laps.
             </p>
             <ul>
               <li v-for="line in state.plan.guidance" :key="line">{{ line }}</li>

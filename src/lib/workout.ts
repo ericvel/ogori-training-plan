@@ -90,7 +90,7 @@ export function workoutSummary(
       note: '4:28–4:30/km only when fitness supports it',
     }
   } else if (intervals && has(legacy.intervals)) {
-    paceKind = 'tenKm'
+    paceKind = estimates?.ranges.interval ? 'interval' : 'tenKm'
     target = { label: 'Target effort', value: '7–8/10 · controlled', note: 'By current fitness' }
   } else if (has(legacy.easy)) {
     paceKind = 'easy'

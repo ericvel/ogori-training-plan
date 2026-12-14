@@ -180,3 +180,81 @@ test('core runs and race day precede optional cards without changing saved order
     assert.deepEqual(saved, [optional, b, a])
   }
 })
+
+function workRun(id: number, seconds: number, sessionId = 'w3-a') {
+  const totals = { distanceKm: 4, durationSeconds: seconds * 4 }
+  const lap = {
+    ...totals,
+    number: 1,
+    stepType: 'Run',
+    interval: 1,
+    paceSeconds: null,
+    averageHr: null,
+    maxHr: null,
+  }
+  return activity(id, { sessionId, lapData: { laps: [lap], totals } })
+}
+
+test('tempo uses recent work pace in date order and resists a single outlier', () => {
+  const plan = fixture().plan
+  const runs = [
+    workRun(3, 314),
+    workRun(1, 350),
+    workRun(4, 304),
+    workRun(2, 318),
+    workRun(5, 250, 'w1-a'),
+  ]
+  const estimate = (samples: Activity[]) => estimatePaces(plan, samples)
+  assert.equal(estimate(runs)?.ranges.tempo, '5:05–5:10')
+  assert.equal(estimate([...runs, workRun(6, 220)])?.ranges.tempo, '4:50–5:15')
+  assert.equal(estimate(runs.slice(2))?.usesTempoLaps, false)
+})
+
+test('easy pace trims extremes from the latest six linked runs', () => {
+  const runs = [500, 370, 380, 375, 375, 240, 510].map((seconds, i) =>
+    activity(i, { durationSeconds: seconds * 6 }),
+  )
+  assert.equal(estimatePaces(fixture().plan, runs)?.ranges.easy, '6:05–6:40')
+})
+
+test('tempo guides repeats and half effort until specific work is available', () => {
+  const plan = fixture().plan
+  const reps = session('4 × 1 km at current 10 km effort', [
+    '10 km repetitions: controlled 7–8/10 effort. Set these by current fitness.',
+  ])
+  plan.weeks[0]!.sessions[0] = reps
+  const runs = [workRun(1, 318), workRun(2, 314), workRun(3, 304)]
+  const initial = estimatePaces(plan, runs)
+  assert.equal(initial?.ranges.half, '5:10–5:25')
+  assert.equal(workoutSummary(reps, undefined, initial).target?.value, '4:50–5:05 /km')
+  runs.push(workRun(4, 270, reps.id), workRun(5, 280, reps.id), workRun(6, 240, reps.id))
+  const updated = estimatePaces(plan, runs)
+  assert.equal(updated?.ranges.interval, '4:25–4:35')
+  assert.equal(updated?.ranges.half, initial?.ranges.half)
+})
+
+test('10 km benchmark uses only isolated test distance and preserves race goal', () => {
+  const plan = fixture().plan
+  plan.weeks[0]!.sessions[0] = session('10 km race or time trial, plus warm-up/cool-down')
+  const runs = [workRun(1, 318), workRun(2, 314), workRun(3, 304)]
+  const mixed = activity(4, { distanceKm: 13, durationSeconds: 3900 })
+  const estimate = (test: Activity) => estimatePaces(plan, [...runs, test])
+  assert.equal(estimate(mixed)?.ranges.half, '5:10–5:25')
+  const standalone = estimate({ ...mixed, distanceKm: 10, durationSeconds: 2700 })
+  assert.equal(standalone?.ranges.half, '4:30–4:55')
+  const lap = workRun(4, 270).lapData!.laps[0]!
+  const isolated = estimate({
+    ...mixed,
+    lapData: {
+      totals: { distanceKm: 13, durationSeconds: 3900 },
+      laps: [
+        { ...lap, stepType: 'Warm Up', interval: null, distanceKm: 3, durationSeconds: 1200 },
+        { ...lap, number: 2, distanceKm: 10, durationSeconds: 2700 },
+      ],
+    },
+  })
+  assert.equal(isolated?.ranges.half, standalone?.ranges.half)
+  assert.equal(isolated?.ranges.interval, '4:20–4:40')
+  const race = { ...session('Half marathon'), kind: 'Race' as const }
+  assert.match(workoutSummary(race, plan.goal, isolated).target!.note!, /Under 1:35/)
+})
