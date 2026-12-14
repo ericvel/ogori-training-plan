@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Activity, Session } from '../shared/model.ts'
 import { estimatePaces } from '../src/lib/paceTargets.ts'
-import { benefitsFromLaps, workoutSummary } from '../src/lib/workout.ts'
+import { benefitsFromLaps, sessionDisplayOrder, workoutSummary } from '../src/lib/workout.ts'
 import { fixture } from './fixtures.ts'
 
 const warmup =
@@ -168,4 +168,15 @@ test('numeric estimates stay visible alongside effort and preserve the condition
   assert.deepEqual(half.details, ['Work toward 4:28–4:30/km only when fitness supports it.'])
   const easyWorkout = workoutSummary(session('9 km', [easy]), undefined, estimates)
   assert.match(easyWorkout.details[0]!, /Slower is fine/)
+})
+
+test('core runs and race day precede optional cards without changing saved order', () => {
+  const a: Session = { id: 'w9-a', kind: 'Core', date: '2026-12-15', title: 'Tempo' }
+  const optional: Session = { ...a, id: 'w9-optional', kind: 'Optional' }
+  for (const kind of ['Core', 'Race'] as const) {
+    const b = { ...a, id: 'w9-b', kind }
+    const saved = [optional, b, a]
+    assert.deepEqual(sessionDisplayOrder(saved), [a, b, optional])
+    assert.deepEqual(saved, [optional, b, a])
+  }
 })

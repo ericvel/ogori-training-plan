@@ -932,6 +932,11 @@ progress::-moz-progress-bar {
   font-size: 9px;
   color: #606e80;
 }
+.session-mark.optional {
+  align-self: center;
+  width: 17px;
+  height: 17px;
+}
 .session-mark.completed {
   background: var(--green-light);
   border-color: #c6ddcf;

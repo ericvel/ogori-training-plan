@@ -19,6 +19,15 @@ const legacy = {
     'Strides: 20 seconds of smooth, quick running, without sprinting. Walk or jog 60–90 seconds between strides. Resume only after the knee has tolerated several easy runs.',
 }
 
+export function isOptional(session: Session) {
+  return session.kind === 'Optional' || session.kind === 'Extra'
+}
+
+export function sessionDisplayOrder(sessions: Session[]) {
+  const rank = (s: Session) => (isOptional(s) ? 2 : s.id.endsWith('-a') ? 0 : 1)
+  return [...sessions].sort((a, b) => rank(a) - rank(b))
+}
+
 export interface WorkoutTarget {
   label: string
   value: string

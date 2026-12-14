@@ -1,3 +1,4 @@
+import { isOptional, sessionDisplayOrder } from './workout.ts'
 import { computed, onMounted, onUnmounted, reactive, ref, toRaw } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Progress, Snapshot } from '../../shared/model.ts'
@@ -37,7 +38,11 @@ export function useTraining() {
     retryCommand: Command | null = null,
     poll: ReturnType<typeof setInterval> | undefined
   const state = computed(() => snapshot.value?.state)
-  const weeks = computed(() => state.value?.plan.weeks ?? [])
+  const weeks = computed(
+    () =>
+      state.value?.plan.weeks.map((w) => ({ ...w, sessions: sessionDisplayOrder(w.sessions) })) ??
+      [],
+  )
   const currentWeek = computed(
     () =>
       weeks.value.filter((w) => w.start <= today.value).at(-1)?.number ??
@@ -46,7 +51,7 @@ export function useTraining() {
   )
   const week = computed(() => weeks.value.find((w) => w.number === selected.value))
   const allSessions = computed(() => (state.value ? sessionsOf(state.value) : []))
-  const planned = computed(() => allSessions.value.filter((s) => s.kind !== 'Extra'))
+  const planned = computed(() => allSessions.value.filter((s) => !isOptional(s)))
   const completed = computed(
     () => planned.value.filter((s) => state.value?.progress[s.id]?.status === 'completed').length,
   )

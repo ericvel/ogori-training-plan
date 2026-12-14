@@ -4,7 +4,7 @@ import type { Activity, Progress, Session } from '../../shared/model.ts'
 import type { Command } from '../../shared/commands.ts'
 import { blankProgress, runLabel, tokyoToday } from '../../shared/model.ts'
 import { dateLabel, duration, km, pace } from '../lib/format.ts'
-import { benefitsFromLaps, workoutSummary } from '../lib/workout.ts'
+import { benefitsFromLaps, isOptional, workoutSummary } from '../lib/workout.ts'
 import type { PaceEstimates } from '../lib/paceTargets.ts'
 import AppIcon from './AppIcon.vue'
 import ActivityLaps from './ActivityLaps.vue'
@@ -25,6 +25,9 @@ const emit = defineEmits<{
   note: [id: string, note: string]
   'open-activities': []
 }>()
+const optional = computed(() => isOptional(props.session))
+const expanded = ref(false)
+const showBody = computed(() => !optional.value || expanded.value)
 const current = computed(() => props.progress ?? blankProgress())
 const workout = computed(() => workoutSummary(props.session, props.raceGoal, props.paceEstimates))
 const note = ref(props.draft ?? current.value.note)
@@ -64,7 +67,11 @@ function complete() {
 <template>
   <article
     class="session-card"
-    :class="{ completed: current.status === 'completed', skipped: current.status === 'skipped' }"
+    :class="{
+      optional,
+      completed: current.status === 'completed',
+      skipped: current.status === 'skipped',
+    }"
   >
     <div class="session-heading">
       <button
@@ -79,13 +86,26 @@ function complete() {
       </button>
       <div class="session-copy">
         <div class="run-label">
-          {{ runLabel(session)
-          }}<span v-if="current.status === 'completed'" class="status-label">Completed</span
+          <button
+            v-if="optional"
+            type="button"
+            class="optional-toggle"
+            :aria-expanded="expanded"
+            :aria-controls="`body-${session.id}`"
+            @click="expanded = !expanded"
+          >
+            {{ runLabel(session) }} {{ expanded ? '▴' : '▾' }}
+          </button>
+          <span v-else>{{ runLabel(session) }}</span>
+          <span v-if="optional && !expanded && (unsaved || note)">{{
+            unsaved ? 'Unsaved note' : 'Note saved'
+          }}</span>
+          <span v-if="current.status === 'completed'" class="status-label">Completed</span
           ><span v-else-if="current.status === 'skipped'" class="status-label">Skipped</span>
         </div>
         <div class="session-title-row">
           <h3>{{ session.title }}</h3>
-          <div v-if="workout.target" class="session-target">
+          <div v-if="showBody && workout.target" class="session-target">
             <span class="target-label">{{ workout.target.label }}</span>
             <strong>{{ workout.target.value }}</strong>
             <span v-if="workout.target.note" class="target-note">{{ workout.target.note }}</span>
@@ -112,7 +132,7 @@ function complete() {
         {{ current.status === 'skipped' ? 'Undo skip' : 'Skip' }}
       </button>
     </div>
-    <div class="session-body">
+    <div v-show="showBody" :id="`body-${session.id}`" class="session-body">
       <label class="note-label" :for="`note-${session.id}`"
         >Notes<span v-if="unsaved" class="unsaved-note"> · Unsaved</span></label
       >
@@ -226,6 +246,20 @@ function complete() {
 <style scoped>
 .session-card {
   min-width: 0;
+}
+.session-card.optional {
+  padding: 12px 17px;
+  background: #fafbfd;
+}
+.optional .session-copy h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.optional-toggle {
+  color: var(--blue);
+  font: inherit;
+  min-height: 30px;
+  padding: 0;
 }
 .session-lap-import {
   min-width: 0;

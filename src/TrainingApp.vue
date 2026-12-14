@@ -116,7 +116,7 @@ const displayRaw = (value: string) =>
           <p>
             {{
               view === 'week'
-                ? 'Two core runs. One optional. Make the week yours.'
+                ? 'Two core runs complete the week.'
                 : view === 'plan'
                   ? 'Your road to 14 March. One week at a time.'
                   : view === 'activities'
@@ -304,12 +304,12 @@ const displayRaw = (value: string) =>
                 <div class="progress-copy">
                   <strong
                     >{{ completed }}<span> / {{ planned.length }}</span></strong
-                  ><span class="muted small">planned sessions</span>
+                  ><span class="muted small">core runs and race day</span>
                 </div>
                 <progress
                   :value="completed"
                   :max="planned.length"
-                  aria-label="Planned sessions completed"
+                  aria-label="Core runs and race day completed"
                 />
                 <p class="small muted">
                   {{ coreDone }} of {{ coreRuns.length }} core runs completed
@@ -341,7 +341,7 @@ const displayRaw = (value: string) =>
           <div class="section-heading">
             <h2>{{ weeks.length }} weeks to the start line</h2>
             <span class="muted small"
-              >{{ completed }} / {{ planned.length }} planned sessions completed</span
+              >{{ completed }} / {{ planned.length }} core runs and race day completed</span
             >
           </div>
           <button
@@ -372,7 +372,10 @@ const displayRaw = (value: string) =>
                 v-for="s in w.sessions.filter((s) => s.kind !== 'Extra')"
                 :key="s.id"
                 class="session-mark"
-                :class="state.progress[s.id]?.status ?? 'pending'"
+                :class="[
+                  state.progress[s.id]?.status ?? 'pending',
+                  { optional: s.kind === 'Optional' },
+                ]"
                 :title="`${runLabel(s)}: ${state.progress[s.id]?.status ?? 'pending'}`"
                 ><AppIcon
                   v-if="state.progress[s.id]?.status === 'completed'"
